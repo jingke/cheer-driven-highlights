@@ -1,0 +1,30 @@
+{
+  "_说明": "标注模板：复制为 work/labels.json 后按实际素材填写。src 必须和 highlights.json 里候选的 src 一致（视频文件名前缀）。t 用视频内绝对秒数，和 goal_est 同坐标系。",
+  "tolerance_s": 5.0,
+  "labels": [
+    {
+      "src": "a",
+      "t": 1373.0,
+      "kind": "goal",
+      "note": "示例：球进网，有静止球证据"
+    },
+    {
+      "src": "a",
+      "t": 1200.0,
+      "kind": "whistle",
+      "note": "示例：角球站位，band 0.073 哨声（对应 hl100）"
+    },
+    {
+      "src": "b",
+      "t": 553.0,
+      "kind": "chance",
+      "note": "示例：射门被扑出，有欢呼但非进球"
+    },
+    {
+      "src": "b",
+      "t": 900.0,
+      "kind": "noise",
+      "note": "示例：开机风声/风噪"
+    }
+  ]
+}

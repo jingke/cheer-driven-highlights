@@ -104,6 +104,7 @@ additionally writes `高光集_配乐.mp4` / `全集_配乐.mp4`).
 | `detect2.py` | cheer detector (local z-score) |
 | `pick_highlights.py` | merge bursts → events, match source video |
 | `final_pick.py` | strong-event filter |
+| `evaluate.py` | **precision/recall** — localization + verdict layers, per-grade rates |
 | `cut.py` / `cut_all.py` | cut clips (selected / all) |
 | `assemble.py` / `assemble_all.py` | assemble reel (selected / all) |
 | `bgm.py` | on-beat generated soundtrack + cheer-ducking mix (`--bgm`) |
@@ -124,9 +125,38 @@ additionally writes `高光集_配乐.mp4` / `全集_配乐.mp4`).
   look empty precisely because the defence has given up, **but only on the near
   goal**; an empty far-goal mouth means the attack happened off-screen.
 
+## Quantifying accuracy / recall
+
+Two independent error sources must be measured separately — a single "accuracy"
+number hides which layer needs fixing:
+
+1. **Localization** (audio detector): did a candidate land near a real cheer
+   event? Positives are `goal`, `chance`, `offscreen`; a candidate matching a
+   `whistle`/`noise` label or no label at all is a false positive.
+2. **Verdict** (visual review): was the candidate labelled `goal` only when it
+   really was a goal? Predictions come from each candidate's `verdict` field
+   (`goal` / `not_goal` / `undecidable`); undecidable is not a false claim (G7)
+   but counts as a recall miss.
+
+```bash
+cp references/labels-example.json work/labels.json   # then fill in real times
+python scripts/evaluate.py --plan work/highlights.json --labels work/labels.json \
+    --report work/eval_report.json
+```
+
+Labels use absolute video seconds in the same coordinate system as `goal_est`
+(default match tolerance ±5s, override with `--tol`). The report prints
+TP/FP/FN, precision/recall/F1 for both layers, a per-grade event/goal rate,
+and the individual FP/FN items for review. **Never quote a P/R number without
+stating the label count and tolerance** — an unlabelled set cannot be scored.
+
+Grade gate: candidates with `band < 0.50` are forced to grade C and rank 2.69
+(`--mode all` still cuts them, by design). Raw rank is kept as `rank_raw` so
+evaluation can see the unsuppressed score.
+
 ## Notes / environment
 - Needs `ffmpeg`/`ffprobe` on PATH (or set `$FFMPEG`) and `python3` with
-  `numpy scipy Pillow`.
+  `numpy scipy Pillow`. `evaluate.py` is pure stdlib (no numpy needed).
 - **This skill never tells you whether it was a goal.** Cheers locate moments;
   only `check_goal.py` + native-resolution eyeballing can label a goal. Measured
   on one 88-min match: 9 strong audio candidates → only 4 actual goals. Never

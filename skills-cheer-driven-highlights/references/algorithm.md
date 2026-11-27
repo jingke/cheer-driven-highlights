@@ -50,3 +50,27 @@ gate  = score 的 93 百分位（自适应门槛）
 ## 7. 实测数据分布（DJI 夜场足球 116min）
 底噪 -58dB；欢呼峰值 -14~-46dB；最大跃升 +50dB；事件间隔中位数 18~19s。
 316 原始事件 → 归并 120 候选 → 强档 10。
+
+## 8. 窄带硬门槛（v1.4.0）
+
+`rank = s + 0.55*multi + 0.30*wide` 里 `s` 含 `rise_db` 成分，单一异常跃升可
+把窄带哨声抬成 S 级。实测 `hl100`：band=0.073、rise_db=33.1 → rank 4.07 (S)，
+视觉复核是角球站位，无进球。
+
+规则：`band < 0.50 → grade=C, rank=min(rank_raw, 2.69)`。
+`rank_raw` 原值保留在候选里供评估，不覆盖。`--mode all` 不看 grade 仍全切，
+这是设计预期；文件名带 C 便于复核时优先排除。
+
+## 9. 准确率 / 召回率的两层口径
+
+单一"准确率"会掩盖问题出在检测还是复核，因此分开算：
+
+- **定位层**：候选在 ±tol 内命中 `goal`/`chance`/`offscreen` 标签 → TP；
+  命中 `whistle`/`noise` 或无标签 → FP；未被任何候选命中的 cheer-kind 标签 → FN。
+- **判定层**：仅对带 `verdict` 字段的候选计分。`goal`↔真 goal 为 TP，
+  `goal`↔非 goal 为 FP，真 goal 未判出为 FN，其余为 TN。
+  `undecidable` 不算误报（遵守 G7）但计 recall 漏检。
+
+`scripts/evaluate.py` 实现上述口径，纯标准库，标注模板见
+`references/labels-example.json`。报告必须注明标注数与容差，
+否则数值不可比。阈值调整前后各跑一次同一标注集，才能证明改动有效。

@@ -1,5 +1,46 @@
 # Changelog
 
+## v1.4.1 (2026-11-27)
+
+- **Rule carriers aligned for the narrow-band gate** (`references/goal-review.md`,
+  expert notes) — the `band < 0.50 → C / rank 2.69` threshold shipped in v1.4.0
+  only in the expert notes and `algorithm.md` §8, while the maintenance protocol
+  requires every threshold / hard gate in both the expert MD and `goal-review.md`.
+  Added the goal-review section with the repeat-observation evidence (the v1.3.7
+  corner-kick false positive and the v1.4.0 `hl100` case, both `band=0.073` and
+  `rise_db=33.1`), the `classify()` boundary values (`0.50` not downgraded,
+  `0.499` → `C / 2.69`, wide-band `0.82` stays `S / 4.296`), and the
+  `--mode all` / `rank_raw` caveats. The expert note now cross-references it;
+  G0 / G1 are unchanged and still take precedence on conflict.
+- **New pitfall §16** (`references/pitfalls.md`) — a Python subprocess calling
+  ffmpeg on `/Volumes/...` is blocked by the sandbox
+  (`sandbox-center cmd decisionRecord missing actual resource subject`), while
+  Bash-invoked ffmpeg on the same volume is allowed (observed 11-08 `cuts.sh`
+  and 11-17 frame extraction). Fix: use Bash for cutting / transcoding, keep
+  Python on local-only detection and assembly; `dangerouslyDisableSandbox` does
+  not help.
+- No script or capability change; `SKILL.md` is unchanged at v1.4.0.
+
+## v1.4.0 (2026-11-27)
+
+- **Narrow-band whistle hard gate** (`pick_highlights.py`, expert notes) —
+  candidates with `band < 0.50` are now forced to grade C and rank capped at
+  2.69. Root cause: `hl100` had `band=0.073` (whistle) but a 33.1 dB spike
+  pushed `rank` to 4.07 (S), so it got cut as a highlight although visual
+  review showed a corner-kick setup. `rank_raw` is preserved for evaluation;
+  `--mode all` still cuts everything by design, but filenames now carry C.
+- **New `scripts/evaluate.py` + `references/labels-example.json`** — measures
+  precision/recall at two separate layers: localization (did the audio detector
+  hit a real cheer event: goal/chance/offscreen) and verdict (did visual review
+  call a goal only when it was one). Reports TP/FP/FN, P/R/F1 per layer,
+  per-grade event/goal rates, and individual FP/FN items. `undecidable` is not
+  a false claim but counts as a recall miss (G7). Pure stdlib, no numpy.
+  Expert Phase 7 now requires P/R when the user asks for accuracy metrics,
+  with label count and tolerance stated.
+- Deliberately **not** included: visual-review automation (P1-3) and automatic
+  fallback when audio positioning is invalid (P0-1). Both need a labelled set
+  first; this release builds that measurement basis.
+
 ## v1.3.9 (2026-11-18)
 
 - **Re-cut clips as a substitute review source** (`references/pitfalls.md` §15,
