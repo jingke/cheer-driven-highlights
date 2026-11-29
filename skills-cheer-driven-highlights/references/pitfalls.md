@@ -155,3 +155,23 @@ Operation not permitted`，无法强制刷新 Finder 缓存，但非黑首帧 + 
 - 结论：采样密度只提升召回率，不提升判定准确性；
   不要为了"更准确"盲目加帧数。
 
+## 16. python 子进程调 ffmpeg 读外置卷被沙箱拦
+
+**症状**：源素材放在 `/Volumes/…` 时，`cut_clips.py` / `run_pipeline.py` 这类
+用 `subprocess` 调 ffmpeg 读外置卷的脚本直接失败，报
+`sandbox-center cmd decisionRecord missing actual resource subject`；
+提权（`dangerouslyDisableSandbox: true`）同样无效。
+
+**实测**：同一卷上 `ls` 与 **Bash 直调** `ffmpeg -i /Volumes/...` 均放行；
+python 子进程读**本地**文件（seg / caps / 已切片段）也放行。
+11-08 用 `cuts.sh` Bash 直调 ffmpeg 切完全场（14.6GB / 4540.9s 素材）；
+11-17 再次确认「外置卷仍用 Bash 直调 ffmpeg 抽帧，python 只读本地文件，
+无沙箱问题」。两次观测同因同解。
+
+**修**：切割 / 转码环节一律 **Bash 直调 ffmpeg**（或写成 `.sh` 循环），
+不要走 python 包装脚本；检测与合成阶段只读本地文件，可继续用 python。
+本条与 §15 互补：§15 解决「外置卷素材已不在」，本条解决「素材在但读不到」。
+另：纯本地 PIL 脚本用
+`PYTHONPATH=<venv site-packages> ~/.workbuddy/binaries/python/versions/3.13.12/bin/python3`
+跑，别用 venv 的 `envs/default/bin/python` 直接跑长命令（易触发同一报错）。
+
